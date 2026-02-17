@@ -552,6 +552,7 @@
 
     let nextRefreshAt = null;
     let countdownTimer = null;
+    let candlesCache = null; // cache świec
 
     function startCountdown() {
       nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
@@ -583,7 +584,7 @@
       url.searchParams.set("category", "linear");
       url.searchParams.set("symbol", symbol);
       url.searchParams.set("interval", interval);
-      url.searchParams.set("limit", limit);
+      url.searchParams.set("limit", limit.toString());
 
       const res = await fetch(url.toString());
       if (!res.ok) throw new Error("HTTP error " + res.status);
@@ -601,6 +602,31 @@
         volume: parseFloat(row[5]),
         turnover: parseFloat(row[6])
       }));
+    }
+
+    // pobranie tylko ostatniej świecy
+    async function fetchLastCandle(symbol, interval) {
+      const url = new URL("https://api.bybit.com/v5/market/kline");
+      url.searchParams.set("category", "linear");
+      url.searchParams.set("symbol", symbol);
+      url.searchParams.set("interval", interval);
+      url.searchParams.set("limit", "1");
+
+      const res = await fetch(url.toString());
+      if (!res.ok) throw new Error("HTTP error " + res.status);
+      const data = await res.json();
+      if (data.retCode !== 0) throw new Error("Bybit error: " + data.retMsg);
+
+      const row = data.result.list[0];
+      return {
+        startTime: new Date(Number(row[0])),
+        open: parseFloat(row[1]),
+        high: parseFloat(row[2]),
+        low: parseFloat(row[3]),
+        close: parseFloat(row[4]),
+        volume: parseFloat(row[5]),
+        turnover: parseFloat(row[6])
+      };
     }
 
     function ema(values, length) {
@@ -812,7 +838,27 @@
         signalDiv.className = "signal neutral";
         detailsPre.textContent = "";
 
-        const candles = await fetchKlines(SYMBOL, INTERVAL, LIMIT);
+        // 1) pierwsze wywołanie – pełne dane
+        if (!candlesCache) {
+          candlesCache = await fetchKlines(SYMBOL, INTERVAL, LIMIT);
+        } else {
+          // 2) kolejne – tylko ostatnia świeca
+          const lastCandle = await fetchLastCandle(SYMBOL, INTERVAL);
+          const lastCached = candlesCache[candlesCache.length - 1];
+          const lastTs = lastCached ? lastCached.startTime.getTime() : 0;
+          const newTs = lastCandle.startTime.getTime();
+
+          if (newTs > lastTs) {
+            candlesCache.push(lastCandle);
+            if (candlesCache.length > LIMIT) {
+              candlesCache = candlesCache.slice(candlesCache.length - LIMIT);
+            }
+          } else {
+            candlesCache[candlesCache.length - 1] = lastCandle;
+          }
+        }
+
+        const candles = candlesCache;
         const result = generateSignalAndGrid(candles);
 
         lastSignal = result.signal;
@@ -847,7 +893,7 @@
           `Liczba siatek:     ${p.grids}\n\n` +
           `Interpretacja na Bybit:\n` +
           `- LONG: Futures Grid Long / Long-only, zakres jak wyżej.\n` +
-          `- SHORT: Futures Grid Short, zakres jak wyżej.\n` +
+          `- SHORT: Futures Grid Short / Short-only, zakres jak wyżej.\n` +
           `- NEUTRAL: Neutral grid w tym zakresie (range bot).\n`;
 
         recalcGridFromInputs();
@@ -918,7 +964,7 @@
     });
 
     inpGlobalTP.addEventListener("input", () => {
-      // miejsce na ewentualne wysłanie TP do zewnętrznego bota/API
+      // tu możesz wysłać nowe TP do swojego bota/API
       // console.log("Globalny TP%:", Number(inpGlobalTP.value || 0));
     });
 

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <title>XRPUSDT 5m – sygnał + grid + log (Bybit)</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --bg2: #13141b;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59,130,246,0.15);
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border: #1f2933;
+      --long: #22c55e;
+      --short: #ef4444;
+      --neutral: #f97316;
+      --card-radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #111827 0, #020617 55%);
+      color: var(--text);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 span.pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    p.sub {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr);
+      gap: 18px;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: linear-gradient(135deg, rgba(15,23,42,0.96), rgba(2,6,23,0.98));
+      border-radius: var(--card-radius);
+      border: 1px solid var(--border);
+      padding: 16px 18px;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.55);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .card-header small {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    button {
+      padding: 7px 14px;
+      margin: 0;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.4);
+      background: radial-gradient(circle at top left, #1d4ed8, #020617);
+      color: #e5e7eb;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease-out;
+      box-shadow: 0 10px 30px rgba(15,23,42,0.6);
+    }
+
+    button.secondary {
+      background: #020617;
+      border-color: rgba(148,163,184,0.35);
+      box-shadow: none;
+    }
+
+    button.danger {
+      background: #111827;
+      border-color: rgba(239,68,68,0.8);
+      color: #fecaca;
+      box-shadow: 0 0 0 1px rgba(248,113,113,0.2);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 35px rgba(15,23,42,0.9);
+      border-color: rgba(191,219,254,0.9);
+    }
+
+    button.secondary:hover {
+      box-shadow: 0 10px 25px rgba(15,23,42,0.8);
+    }
+
+    button.danger:hover {
+      box-shadow: 0 0 0 1px rgba(248,113,113,0.4);
+      background: #7f1d1d;
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .top-row-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .top-row-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .countdown {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .signal {
+      font-size: 36px;
+      font-weight: 700;
+      margin: 6px 0 2px;
+      letter-spacing: 0.15em;
+    }
+    .signal.long { color: var(--long); }
+    .signal.short { color: var(--short); }
+    .signal.neutral { color: var(--neutral); }
+
+    .signal-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .signal-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .trend-pill {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.4);
+      color: var(--text-muted);
+      background: rgba(15,23,42,0.8);
+    }
+
+    .trend-pill span {
+      color: #f9fafb;
+      font-weight: 500;
+    }
+
+    .grid-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: grid;
+      grid-template-columns: minmax(0,1.4fr) minmax(0,1.2fr);
+      gap: 10px;
+    }
+    @media (max-width: 980px) {
+      .grid-section { grid-template-columns: 1fr; }
+    }
+
+    .grid-block-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .grid-summary {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .grid-summary strong {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    .grid-range {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .grid-range div {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at top, rgba(15,23,42,0.9), #020617);
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+    }
+
+    .grid-range span.label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .grid-range span.value {
+      color: #e5e7eb;
+    }
+
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0,1fr));
+      gap: 8px;
+      margin-top: 4px;
+      align-items: flex-start;
+    }
+    @media (max-width: 480px) {
+      .grid-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .form-field label {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-height: 16px;
+      display: inline-block;
+    }
+
+    .form-field input {
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #020617;
+      padding: 6px 8px;
+      color: #e5e7eb;
+      font-size: 13px;
+      font-family: inherit;
+      height: 36px;
+    }
+
+    .form-field input:focus {
+      outline: none;
+      border-color: rgba(59,130,246,0.8);
+      box-shadow: 0 0 0 1px rgba(59,130,246,0.35);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.4);
+      color: var(--text-muted);
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    pre {
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      font-size: 12px;
+      color: #e5e7eb;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      max-height: 420px;
+    }
+
+    small { color: var(--text-muted); }
+
+    .logs-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logs-info {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(148,163,184,0.35);
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header style="margin-bottom:16px;">
+    <h1>
+      XRPUSDT 5m – sygnał + grid
+      <span class="pill">Bybit Futures</span>
+    </h1>
+    <p class="sub">
+      Dane z Bybit API /v5/market/kline, interwał 5 minut. Auto‑odświeżanie co 5 minut z odliczaniem, logi w <code>localStorage</code> (<code>xrp_grid_logs</code>).
+    </p>
+  </header>
+
+  <div class="top-row">
+    <div class="top-row-left">
+      <button id="refreshBtn">
+        ⟳ Odśwież teraz
+      </button>
+      <span class="badge">
+        <span class="badge-dot"></span>
+        <span id="liveStatus">Oczekiwanie na pierwsze dane...</span>
+      </span>
+    </div>
+    <div class="top-row-right">
+      <div class="meta">
+        <span id="lastUpdate">Ostatnia aktualizacja: –</span>
+        <span class="countdown">Kolejne auto‑odświeżenie za: <span id="countdown">–</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEWY PANEL -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Sygnał trendu & parametry grida</h2>
+        <small>XRPUSDT, interwał 5 minut, limit 500 świec</small>
+      </div>
+
+      <div class="signal-row">
+        <div>
+          <div class="signal-label">Aktualny sygnał</div>
+          <div id="signal" class="signal neutral">Czekam...</div>
+        </div>
+        <div>
+          <div class="trend-pill" id="trendInfo">
+            SuperTrend: <span>–</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="candleInfo" style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:4px;"></div>
+
+      <div class="grid-section">
+        <div>
+          <div class="grid-block-title">Parametry grida (dynamika)</div>
+          <p class="grid-summary">
+            Zakres całkowity: <strong id="rangeTotal">–</strong><br>
+            W dół: <strong id="rangeDown">–</strong>, w górę: <strong id="rangeUp">–</strong><br>
+            Liczba siatek: <strong id="gridCount">–</strong>
+          </p>
+          <div class="grid-range">
+            <div>
+              <span class="label">Dolna granica</span>
+              <span class="value" id="gridLower">–</span>
+            </div>
+            <div>
+              <span class="label">Górna granica</span>
+              <span class="value" id="gridUpper">–</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="grid-block-title">Ustawienia bota (edytowalne)</div>
+          <div class="grid-controls">
+            <div class="form-field">
+              <label>Całkowity zakres (%)</label>
+              <input type="number" step="0.1" id="inpTotalRange" value="20" />
+            </div>
+            <div class="form-field">
+              <label>% zakresu w dół</label>
+              <input type="number" step="0.1" id="inpDownPct" value="50" />
+            </div>
+            <div class="form-field">
+              <label>% zakresu w górę</label>
+              <input type="number" step="0.1" id="inpUpPct" value="50" />
+            </div>
+            <div class="form-field">
+              <label>Liczba siatek</label>
+              <input type="number" step="1" min="1" id="inpGrids" value="20" />
+            </div>
+            <div class="form-field">
+              <label>Tryb sygnału</label>
+              <input type="text" id="inpSignalMode" value="AUTO" readonly />
+            </div>
+            <div class="form-field">
+              <label>Typ bota (opis)</label>
+              <input type="text" id="inpBotDesc" value="–" readonly />
+            </div>
+          </div>
+
+          <!-- DYNAMICZNY GLOBALNY TP -->
+          <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px;">
+            <div class="grid-block-title" style="margin-bottom:4px;">Globalny TP (dynamiczny)</div>
+            <div class="grid-controls" style="grid-template-columns: repeat(1,minmax(0,1fr));">
+              <div class="form-field">
+                <label>Globalny TP (%) – odniesienie do aktualnego sygnału</label>
+                <input type="number" step="0.1" id="inpGlobalTP" value="10" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRAWY PANEL -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Logi i szczegóły sygnału</h2>
+        <small>Ostatnie odczyty, EMA, SuperTrend, parametry grida</small>
+      </div>
+
+      <div class="logs-controls">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="showLogsBtn" class="secondary">Pokaż ostatnie logi</button>
+          <button id="clearLogsBtn" class="danger">Wyczyść logi</button>
+        </div>
+        <div class="logs-info">
+          <span class="status-pill">Max 20 logów na podglądzie</span>
+        </div>
+      </div>
+
+      <pre id="details"></pre>
+    </section>
+  </div>
+
+  <script>
+    const SYMBOL = "XRPUSDT";
+    const INTERVAL = "5";
+    const LIMIT = 500;
+    const ST_PERIOD = 10;
+    const ST_MULTIPLIER = 3.0;
+    const AUTO_REFRESH_MS = 300000;
+
+    const signalDiv = document.getElementById("signal");
+    const detailsPre = document.getElementById("details");
+    const lastUpdateEl = document.getElementById("lastUpdate");
+    const countdownEl = document.getElementById("countdown");
+    const liveStatusEl = document.getElementById("liveStatus");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const showLogsBtn = document.getElementById("showLogsBtn");
+    const clearLogsBtn = document.getElementById("clearLogsBtn");
+    const candleInfoEl = document.getElementById("candleInfo");
+    const trendInfoEl = document.getElementById("trendInfo").querySelector("span");
+
+    const rangeTotalEl = document.getElementById("rangeTotal");
+    const rangeDownEl = document.getElementById("rangeDown");
+    const rangeUpEl = document.getElementById("rangeUp");
+    const gridCountEl = document.getElementById("gridCount");
+    const gridLowerEl = document.getElementById("gridLower");
+    const gridUpperEl = document.getElementById("gridUpper");
+
+    const inpTotalRange = document.getElementById("inpTotalRange");
+    const inpDownPct = document.getElementById("inpDownPct");
+    const inpUpPct = document.getElementById("inpUpPct");
+    const inpGrids = document.getElementById("inpGrids");
+    const inpSignalMode = document.getElementById("inpSignalMode");
+    const inpBotDesc = document.getElementById("inpBotDesc");
+    const inpGlobalTP = document.getElementById("inpGlobalTP");
+
+    let lastClosePrice = null;
+    let lastSignal = "NEUTRAL";
+
+    let nextRefreshAt = null;
+    let countdownTimer = null;
+
+    function startCountdown() {
+      nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(updateCountdown, 1000);
+      updateCountdown();
+    }
+
+    function updateCountdown() {
+      if (!nextRefreshAt) {
+        countdownEl.textContent = "–";
+        return;
+      }
+      const remaining = Math.max(0, nextRefreshAt - Date.now());
+      const totalSeconds = Math.floor(remaining / 1000);
+      const m = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const s = String(totalSeconds % 60).padStart(2, "0");
+      countdownEl.textContent = `${m}:${s}`;
+
+      if (remaining <= 0) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        fetchAndUpdate().catch(showError);
+      }
+    }
+
+    async function fetchKlines(symbol, interval, limit) {
+      const url = new URL("https://api.bybit.com/v5/market/kline");
+      url.searchParams.set("category", "linear");
+      url.searchParams.set("symbol", symbol);
+      url.searchParams.set("interval", interval);
+      url.searchParams.set("limit", limit);
+
+      const res = await fetch(url.toString());
+      if (!res.ok) throw new Error("HTTP error " + res.status);
+      const data = await res.json();
+      if (data.retCode !== 0) throw new Error("Bybit error: " + data.retMsg);
+
+      const list = data.result.list.reverse();
+
+      return list.map(row => ({
+        startTime: new Date(Number(row[0])),
+        open: parseFloat(row[1]),
+        high: parseFloat(row[2]),
+        low: parseFloat(row[3]),
+        close: parseFloat(row[4]),
+        volume: parseFloat(row[5]),
+        turnover: parseFloat(row[6])
+      }));
+    }
+
+    function ema(values, length) {
+      const k = 2 / (length + 1);
+      const emaArr = [];
+      let prevEma = values[0];
+      emaArr.push(prevEma);
+      for (let i = 1; i < values.length; i++) {
+        const emaVal = values[i] * k + prevEma * (1 - k);
+        emaArr.push(emaVal);
+        prevEma = emaVal;
+      }
+      return emaArr;
+    }
+
+    function computeSupertrend(candles, period, multiplier) {
+      const n = candles.length;
+      const hl2 = candles.map(c => (c.high + c.low) / 2);
+
+      const H_L = candles.map(c => c.high - c.low);
+      const H_C = candles.map((c, i) => i === 0 ? 0 : Math.abs(c.high - candles[i-1].close));
+      const L_C = candles.map((c, i) => i === 0 ? 0 : Math.abs(c.low - candles[i-1].close));
+      const tr = H_L.map((v, i) => Math.max(v, H_C[i], L_C[i]));
+
+      const atr = [];
+      for (let i = 0; i < n; i++) {
+        if (i < period) {
+          atr.push(null);
+        } else {
+          let sum = 0;
+          for (let j = i - period + 1; j <= i; j++) sum += tr[j];
+          atr.push(sum / period);
+        }
+      }
+
+      const upperband = [];
+      const lowerband = [];
+      for (let i = 0; i < n; i++) {
+        if (atr[i] == null) {
+          upperband.push(null);
+          lowerband.push(null);
+        } else {
+          upperband.push(hl2[i] + multiplier * atr[i]);
+          lowerband.push(hl2[i] - multiplier * atr[i]);
+        }
+      }
+
+      const supertrend = new Array(n).fill(null);
+      const direction = new Array(n).fill(1);
+
+      supertrend[0] = hl2[0];
+      direction[0] = 1;
+
+      for (let i = 1; i < n; i++) {
+        const currClose = candles[i].close;
+
+        if (upperband[i-1] == null || lowerband[i-1] == null) {
+          direction[i] = direction[i-1];
+          supertrend[i] = supertrend[i-1];
+          continue;
+        }
+
+        if (currClose > upperband[i-1]) {
+          direction[i] = 1;
+        } else if (currClose < lowerband[i-1]) {
+          direction[i] = -1;
+        } else {
+          direction[i] = direction[i-1];
+        }
+
+        if (direction[i] === 1) {
+          supertrend[i] = Math.max(lowerband[i], supertrend[i-1]);
+        } else {
+          supertrend[i] = Math.min(upperband[i], supertrend[i-1]);
+        }
+      }
+
+      return { supertrend, direction };
+    }
+
+    function generateSignalAndGrid(candles) {
+      const closes = candles.map(c => c.close);
+      const ema9 = ema(closes, 9);
+      const ema26 = ema(closes, 26);
+      const ema200 = ema(closes, 200);
+
+      const { supertrend, direction } = computeSupertrend(candles, ST_PERIOD, ST_MULTIPLIER);
+
+      const lastIndex = candles.length - 1;
+      const last = candles[lastIndex];
+
+      const lastEma9 = ema9[lastIndex];
+      const lastEma26 = ema26[lastIndex];
+      const lastEma200 = ema200[lastIndex];
+      const lastClose = last.close;
+      const stVal = supertrend[lastIndex];
+      const stDir = direction[lastIndex];
+
+      const longTrend =
+        lastClose > lastEma200 &&
+        stDir === 1 &&
+        lastEma9 > lastEma26;
+
+      const shortTrend =
+        lastClose < lastEma200 &&
+        stDir === -1 &&
+        lastEma9 < lastEma26;
+
+      let signal = "NEUTRAL";
+      if (longTrend && !shortTrend) signal = "LONG";
+      else if (shortTrend && !longTrend) signal = "SHORT";
+
+      const gridParams = suggestGridParams(signal, lastClose);
+
+      return {
+        signal,
+        lastCandle: last,
+        lastEma9,
+        lastEma26,
+        lastEma200,
+        stVal,
+        stDir,
+        gridParams
+      };
+    }
+
+    function suggestGridParams(signal, lastPrice) {
+      let totalRangePct = Number(inpTotalRange.value || 20) / 100;
+      let grids = Number(inpGrids.value || 20);
+
+      if (!isFinite(totalRangePct) || totalRangePct <= 0) totalRangePct = 0.20;
+      if (!isFinite(grids) || grids < 1) grids = 20;
+
+      let lowerPct, upperPct;
+
+      if (inpSignalMode.value === "AUTO") {
+        if (signal === "LONG") {
+          lowerPct = totalRangePct * 0.30;
+          upperPct = totalRangePct * 0.70;
+        } else if (signal === "SHORT") {
+          lowerPct = totalRangePct * 0.70;
+          upperPct = totalRangePct * 0.30;
+        } else {
+          lowerPct = totalRangePct * 0.50;
+          upperPct = totalRangePct * 0.50;
+        }
+        inpDownPct.value = (lowerPct / totalRangePct * 100).toFixed(1);
+        inpUpPct.value = (upperPct / totalRangePct * 100).toFixed(1);
+      } else {
+        const downManual = Number(inpDownPct.value || 50);
+        const upManual = Number(inpUpPct.value || 50);
+        const sum = downManual + upManual || 1;
+        lowerPct = totalRangePct * (downManual / sum);
+        upperPct = totalRangePct * (upManual / sum);
+      }
+
+      const lowerPrice = lastPrice * (1 - lowerPct);
+      const upperPrice = lastPrice * (1 + upperPct);
+
+      return {
+        lowerPrice,
+        upperPrice,
+        grids,
+        totalRangePct,
+        lowerPct,
+        upperPct
+      };
+    }
+
+    function loadLogs() {
+      const raw = localStorage.getItem("xrp_grid_logs");
+      if (!raw) return [];
+      try {
+        const data = JSON.parse(raw);
+        return Array.isArray(data) ? data : [];
+      } catch (e) {
+        console.error("Błąd parsowania logów:", e);
+        return [];
+      }
+    }
+
+    function saveLog(entry) {
+      const logs = loadLogs();
+      logs.push(entry);
+      localStorage.setItem("xrp_grid_logs", JSON.stringify(logs));
+    }
+
+    function recalcGridFromInputs() {
+      if (lastClosePrice == null) return;
+      const p = suggestGridParams(lastSignal, lastClosePrice);
+
+      rangeTotalEl.textContent = `${(p.totalRangePct * 100).toFixed(1)} %`;
+      rangeDownEl.textContent = `${(p.lowerPct * 100).toFixed(1)} %`;
+      rangeUpEl.textContent = `${(p.upperPct * 100).toFixed(1)} %`;
+      gridCountEl.textContent = String(p.grids);
+      gridLowerEl.textContent = p.lowerPrice.toFixed(6);
+      gridUpperEl.textContent = p.upperPrice.toFixed(6);
+
+      let botDesc = "Neutral grid (range)";
+      if (lastSignal === "LONG") botDesc = "Futures Grid Long / long-only";
+      if (lastSignal === "SHORT") botDesc = "Futures Grid Short / short-only";
+      inpBotDesc.value = botDesc;
+    }
+
+    async function fetchAndUpdate() {
+      try {
+        liveStatusEl.textContent = "Pobieram dane...";
+        signalDiv.textContent = "Pobieram...";
+        signalDiv.className = "signal neutral";
+        detailsPre.textContent = "";
+
+        const candles = await fetchKlines(SYMBOL, INTERVAL, LIMIT);
+        const result = generateSignalAndGrid(candles);
+
+        lastSignal = result.signal;
+        lastClosePrice = result.lastCandle.close;
+
+        signalDiv.textContent = result.signal;
+        signalDiv.className = "signal " + result.signal.toLowerCase();
+
+        const dirText = result.stDir === 1 ? "UP" : "DOWN";
+        trendInfoEl.textContent = `${dirText} (${result.stVal.toFixed(6)})`;
+
+        candleInfoEl.textContent =
+          `Ostatnia świeca: ${result.lastCandle.startTime.toISOString()} | ` +
+          `Close: ${result.lastCandle.close.toFixed(6)} | ` +
+          `EMA 9/26/200: ${result.lastEma9.toFixed(6)} / ${result.lastEma26.toFixed(6)} / ${result.lastEma200.toFixed(6)}`;
+
+        const p = result.gridParams;
+        const now = new Date();
+        lastUpdateEl.textContent = "Ostatnia aktualizacja: " + now.toLocaleString();
+        liveStatusEl.textContent = "Połączono z Bybit, dane aktualne";
+
+        detailsPre.textContent =
+          `Ostatnia świeca: ${result.lastCandle.startTime.toISOString()}\n` +
+          `Close:          ${result.lastCandle.close.toFixed(6)}\n` +
+          `EMA 9 / 26:     ${result.lastEma9.toFixed(6)} / ${result.lastEma26.toFixed(6)}\n` +
+          `EMA 200:        ${result.lastEma200.toFixed(6)}\n` +
+          `SuperTrend:     ${result.stVal.toFixed(6)}  (dir: ${dirText})\n\n` +
+          `Sugerowane parametry grida (z aktualnych ustawień UI):\n` +
+          `Całkowity zakres:  ${(p.totalRangePct * 100).toFixed(1)} % (~${(p.lowerPct * 100).toFixed(1)} % w dół, ${(p.upperPct * 100).toFixed(1)} % w górę)\n` +
+          `Dolna granica:     ${p.lowerPrice.toFixed(6)}\n` +
+          `Górna granica:     ${p.upperPrice.toFixed(6)}\n` +
+          `Liczba siatek:     ${p.grids}\n\n` +
+          `Interpretacja na Bybit:\n` +
+          `- LONG: Futures Grid Long / Long-only, zakres jak wyżej.\n` +
+          `- SHORT: Futures Grid Short, zakres jak wyżej.\n` +
+          `- NEUTRAL: Neutral grid w tym zakresie (range bot).\n`;
+
+        recalcGridFromInputs();
+
+        const logEntry = {
+          time: now.toISOString(),
+          signal: result.signal,
+          close: result.lastCandle.close,
+          ema9: result.lastEma9,
+          ema26: result.lastEma26,
+          ema200: result.lastEma200,
+          supertrend: result.stVal,
+          st_direction: result.stDir,
+          grid_lower: p.lowerPrice,
+          grid_upper: p.upperPrice,
+          grids: p.grids,
+          global_tp_pct: Number(inpGlobalTP.value || 0)
+        };
+        saveLog(logEntry);
+
+        startCountdown();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    function showError(err) {
+      console.error(err);
+      signalDiv.textContent = "Błąd pobierania danych";
+      signalDiv.className = "signal neutral";
+      detailsPre.textContent = String(err);
+      liveStatusEl.textContent = "Błąd komunikacji, spróbuj ponownie";
+    }
+
+    refreshBtn.addEventListener("click", () => {
+      fetchAndUpdate().catch(err => showError(err));
+    });
+
+    showLogsBtn.addEventListener("click", () => {
+      const logs = loadLogs();
+      if (!logs.length) {
+        detailsPre.textContent = "Brak logów w localStorage.";
+        return;
+      }
+      const lastLogs = logs.slice(-20);
+      detailsPre.textContent =
+        "Ostatnie logi (max 20):\n\n" +
+        lastLogs.map(l => JSON.stringify(l, null, 2)).join("\n\n");
+    });
+
+    clearLogsBtn.addEventListener("click", () => {
+      localStorage.removeItem("xrp_grid_logs");
+      detailsPre.textContent = "Logi wyczyszczone.";
+    });
+
+    inpSignalMode.addEventListener("dblclick", () => {
+      inpSignalMode.value = inpSignalMode.value === "AUTO" ? "MANUAL" : "AUTO";
+      recalcGridFromInputs();
+    });
+
+    [inpTotalRange, inpDownPct, inpUpPct, inpGrids].forEach(inp => {
+      inp.addEventListener("input", () => {
+        if (inp === inpDownPct || inp === inpUpPct) {
+          inpSignalMode.value = "MANUAL";
+        }
+        recalcGridFromInputs();
+      });
+    });
+
+    inpGlobalTP.addEventListener("input", () => {
+      // miejsce na ewentualne wysłanie TP do zewnętrznego bota/API
+      // console.log("Globalny TP%:", Number(inpGlobalTP.value || 0));
+    });
+
+    fetchAndUpdate().catch(showError);
+    startCountdown();
+  </script>
+</body>
+</html>
